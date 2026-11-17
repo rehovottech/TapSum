@@ -192,7 +192,8 @@ export default class Game extends BaseScene {
     private createTopBar(): void {
         const y = this.H * 0.088;
 
-        this.createPauseButton(this.W * 0.108, y);
+        this.createBackButton(this.W * 0.108, y);
+        this.createPauseButton(this.W * 0.108 + Math.floor(this.H * 0.052) * 1.3, y);
 
         this.roundText = this.label(this.CX, y, 'ROUND 1', this.H * 0.02, THEME.MUTED);
 
@@ -1433,6 +1434,53 @@ export default class Game extends BaseScene {
             if (this.gameOver || this.paused) return;
             AudioManager.play('snd_click');
             this.openPause();
+        });
+    }
+
+    private createBackButton(x: number, y: number): void {
+        const size = Math.floor(this.H * 0.052);
+        const container = this.add.container(x, y);
+
+        const bg = this.add.graphics();
+        bg.fillStyle(THEME.CARD_SHADOW, 1);
+        bg.fillCircle(0, 3, size / 2);
+        bg.fillStyle(THEME.CARD, 1);
+        bg.fillCircle(0, 0, size / 2);
+
+        // Left arrow: shaft + head
+        const a = size * 0.2;
+        const t = Math.max(4, Math.round(size * 0.12));
+        const arrow = this.add.graphics();
+        arrow.lineStyle(t, THEME.INK, 1);
+        arrow.beginPath();
+        arrow.moveTo(a, 0);
+        arrow.lineTo(-a, 0);
+        arrow.moveTo(-a + a * 0.9, -a * 0.9);
+        arrow.lineTo(-a, 0);
+        arrow.lineTo(-a + a * 0.9, a * 0.9);
+        arrow.strokePath();
+
+        container.add([bg, arrow]);
+        container.setSize(size * 1.2, size * 1.2);
+        container.setInteractive({ useHandCursor: true });
+        container.on('pointerdown', () => {
+            if (this.gameOver || this.paused) return;
+            AudioManager.play('snd_click');
+            this.paused = true;
+            this.targetText.setVisible(false);
+            this.targetLabel.setVisible(false);
+            this.tape.setVisible(false);
+            this.confirmPopup('Leave game?', 'Your run will end and your score will be saved.', 'LEAVE', 'STAY', (yes) => {
+                if (yes) {
+                    this.paused = false;
+                    this.triggerGameOver('quit');
+                } else {
+                    this.targetText.setVisible(true);
+                    this.targetLabel.setVisible(true);
+                    this.tape.setVisible(true);
+                    this.paused = false;
+                }
+            });
         });
     }
 

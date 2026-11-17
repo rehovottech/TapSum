@@ -15,7 +15,7 @@ export class LeaderboardPanel {
     private root: Phaser.GameObjects.Container;
     private listContainer!: Phaser.GameObjects.Container;
     private pinnedContainer!: Phaser.GameObjects.Container;
-    private maskShape!: Phaser.GameObjects.Graphics;
+    private rows: Phaser.GameObjects.Container[] = [];
     private loadingText!: Phaser.GameObjects.BitmapText;
     private dismissing = false;
 
@@ -115,10 +115,7 @@ export class LeaderboardPanel {
         this.listContainer = this.scene.add.container(0, 0);
         this.root.add(this.listContainer);
 
-        // Geometry mask for clipping: only covers the scrollable list
-        this.maskShape = this.scene.add.graphics();
-        this.maskShape.fillRect(px - panelW / 2 + 4, this.listAreaTop, panelW - 8, this.listAreaH);
-        this.listContainer.setMask(this.maskShape.createGeometryMask());
+        // Phaser 4 has no Geometry masks in WebGL, so clipping is done per row (see updateRowVisibility)
 
         // Pinned container (not masked, always visible)
         this.pinnedContainer = this.scene.add.container(0, 0);
@@ -240,24 +237,28 @@ export class LeaderboardPanel {
                 if (isMe)         this.chip(rowBg, rowX, rowY, rowW, this.rowH, THEME.ADD, YOU_EDGE);
                 else if (i < 3)   this.chip(rowBg, rowX, rowY, rowW, this.rowH, MEDAL_TINT[i]);
                 else              this.chip(rowBg, rowX, rowY, rowW, this.rowH, i % 2 === 0 ? THEME.SURFACE : THEME.CARD);
-                this.listContainer.add(rowBg);
+                const row = this.scene.add.container(0, 0);
+                this.rows.push(row);
+                this.listContainer.add(row);
+                row.add(rowBg);
 
                 if (i < 3) {
                     const iconSize = this.rowH * 0.7;
-                    this.listContainer.add(
+                    row.add(
                         this.scene.add.image(colRank, midY, MEDAL_KEYS[i]).setDisplaySize(iconSize, iconSize).setOrigin(0.5),
                     );
                 } else {
-                    this.listContainer.add(this.text(colRank, midY, `${i + 1}`, fs, isMe ? THEME.WHITE : THEME.MUTED));
+                    row.add(this.text(colRank, midY, `${i + 1}`, fs, isMe ? THEME.WHITE : THEME.MUTED));
                 }
 
                 // Generated, never-editable names (e.g. "Player 7K2Q"): nothing a kid typed in
                 const nameTxt = isMe ? 'You' : (p.name || `Player ${i + 1}`).substring(0, 14);
-                this.listContainer.add(this.text(colName, midY, nameTxt, fs, isMe ? THEME.WHITE : THEME.INK).setOrigin(0, 0.5));
-                this.listContainer.add(this.text(colScore, midY, `${p.bestScore}`, fs, isMe ? THEME.WHITE : THEME.GOLD).setOrigin(1, 0.5));
+                row.add(this.text(colName, midY, nameTxt, fs, isMe ? THEME.WHITE : THEME.INK).setOrigin(0, 0.5));
+                row.add(this.text(colScore, midY, `${p.bestScore}`, fs, isMe ? THEME.WHITE : THEME.GOLD).setOrigin(1, 0.5));
             });
 
             this.listTotalH = players.length * this.rowStride;
+            this.updateRowVisibility();
         }
 
         // ── Pinned "you" row ─────────────────────────────────────────────────
@@ -315,6 +316,17 @@ export class LeaderboardPanel {
         const maxScroll = Math.max(0, this.listTotalH - this.listAreaH);
         this.scrollY    = Phaser.Math.Clamp(this.scrollY + delta, 0, maxScroll);
         this.listContainer.y = -this.scrollY;
+        this.updateRowVisibility();
+    }
+
+    /** Shows only rows that sit fully inside the list area, so nothing spills past the panel. */
+    private updateRowVisibility(): void {
+        const top = this.listAreaTop;
+        const bottom = this.listAreaTop + this.listAreaH;
+        this.rows.forEach((row, i) => {
+            const y = this.listAreaTop + i * this.rowStride - this.scrollY;
+            row.setVisible(y >= top - 2 && y + this.rowH + 3 <= bottom + 2);
+        });
     }
 
     // ── Dismiss ──────────────────────────────────────────────────────────────
@@ -329,7 +341,6 @@ export class LeaderboardPanel {
             targets: this.root, scaleX: 0.85, scaleY: 0.85, alpha: 0,
             duration: 220, ease: 'Power2',
             onComplete: () => {
-                this.maskShape.destroy();
                 this.root.destroy(true);
             },
         });

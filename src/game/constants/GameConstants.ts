@@ -106,9 +106,8 @@ export const PROFILES: Record<ProfileId, ProfileRules> = {
         color: 0xffb703,
         ranges:    [{ upTo: 10, min: 1, max: 5 }, { upTo: 20, min: 1, max: 9 }, { upTo: 40, min: 2, max: 12 }, { upTo: INF, min: 5, max: 20 }],
         negatives: [{ upTo: 10, chance: 0 }, { upTo: 25, chance: 15 }, { upTo: INF, chance: 25 }],
-        // rounds 1–9: 10s, +1s every 10 rounds, 15s from round 50
-        // ~1.1 s per tap early on: plenty for counting taps out loud
-        timer: { thinkSec: 4, tapSec: 1.0, minSec: 8, maxSec: 25 },
+        // rounds 1–9: ~15s on average (12s minimum), 1.5s per tap: plenty for counting taps out loud
+        timer: { thinkSec: 6, tapSec: 1.5, minSec: 12, maxSec: 35 },
         // 5-8 year olds hold about 3 things in mind: never more than 3 parts
         parts: [{ upTo: INF, min: 2, max: 3 }],
         sequence: { streak: 11, gapMs: 2400, extraSec: 1.2, negChance: 30, burst: 2, rest: 3 },
