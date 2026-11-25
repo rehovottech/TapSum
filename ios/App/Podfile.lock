@@ -100,7 +100,7 @@ PODS:
     - IronSourceSDK/Ads (~> 9.6)
   - RehovottechCapacitorAppUpdate (1.0.0):
     - Capacitor
-  - RehovottechCapacitorPromo (1.0.0):
+  - RehovottechCapacitorPromo (1.1.0):
     - Capacitor
   - RehovottechCapacitorPurchases (1.0.0):
     - Capacitor
@@ -215,7 +215,7 @@ SPEC CHECKSUMS:
   RehovotCapacitorReview: 1153235b6ef9f3fb1bf8f8cc5f385f61506183f0
   RehovottechCapacitorAds: 982b1044bb333e44648fd6c85bb009510f7e0ed0
   RehovottechCapacitorAppUpdate: ebdaa4faa1c2b73f1c169cac85319220d3c8570d
-  RehovottechCapacitorPromo: dfe448a6f5d45f2bb88735e27bae4071990a2ec7
+  RehovottechCapacitorPromo: c224bd7482b41bff8df46f5899f372cfc98aeadd
   RehovottechCapacitorPurchases: 8808786b0acb485a59617cf71b9663c0e488333e
   RehovottechCapacitorShare: 0101baa3f6b96af814029ac388321b840ad59f6f
   RehovottechGameService: 2778fcaecc5aa4f3253795e2a8bbe3f9b4c573ef

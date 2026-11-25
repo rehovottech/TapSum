@@ -16,6 +16,8 @@ What every Rehovot game ships with. Turns (a general game with ads) and Tap Sum 
 | 7 | **Leaderboards** | **General board** = web + Android + iOS combined, in `rehovt-web-games`. On mobile, **plus** the platform's own board (Play Games / Game Center) | Turns |
 | 8 | **Privacy policy & terms** | One shared policy and terms for every game | Turns |
 | 9 | **Audio: mobile music volume** | ⚠️ Music on iOS and Android must use Web Audio (`html5: false`). Their WebViews ignore `<audio>` volume, so html5 music plays at full volume | Turns |
+| 10 | **Cross-promo** | `@rehovottech/capacitor-promo` shows a "More from Rehovot" popup from the shared promo feed at calm moments. Native only, paced by the plugin | Tap Sum |
+| 11 | **Store review** | `@rehovot/capacitor-review` asks for a review after a positive moment (plugin rules), **plus** an optional Rate button in the Menu | Tap Sum |
 
 **First decision for every game: its audience and whether it has ads.** That decides § 1 (Kids or General ads) and § 3 (Buy a coffee or Remove Ads + coffee).
 
@@ -27,7 +29,9 @@ PurchasesManager.initialize().catch(() => {});
 Ads.init().catch(() => {});                  // games with ads only
 Leaderboards.init().catch(() => {});
 NotificationManager.initialize().catch(() => {});
-// From the Home scene: UpdateManager.check() and PurchasesManager.remindIfDue()
+PromoManager.init().catch(() => {});          // § 10
+ReviewManager.init().catch(() => {});         // § 11
+// From the Home scene: UpdateManager.check(), PurchasesManager.remindIfDue() and PromoManager.show('home')
 ```
 
 ---
@@ -49,7 +53,7 @@ export const AUDIENCE: 'kids' | 'general' = 'general';
 | iOS tracking prompt (ATT) | Never. No `NSUserTrackingUsageDescription` in Info.plist | Only after **Allow** on the consent card |
 | Android advertising ID | Removed: `AD_ID` and `ACCESS_ADSERVICES_*` with `tools:node="remove"` | Kept (`com.google.android.gms.permission.AD_ID`) |
 | Ad types | Optional rewarded videos, plus interstitials between games. No banners | Rewarded, interstitial. Banner optional |
-| Interstitial pacing | Not in the first 2 games, then at most every 2 games and ≥ 90 s apart | Not before an early level (Turns: level 8), then every N boards and ≥ 90 s apart |
+| Interstitial pacing | Not in the first 2 games, then at most every 2 games and ≥ 90 s apart. Tap Sum runs hotter: every game from the first, ≥ 30 s apart (`ADS_CONFIG`) | Not before an early level (Turns: level 8), then every N boards and ≥ 90 s apart |
 | Settings | No ad-choice row | **Ad choices** row that reopens the consent card |
 | LevelPlay / AdMob dashboards | App marked **child-directed**. AdMob max ad content rating **G**. Only Families-certified networks | Normal setup. Pick an AdMob rating that fits the game |
 | Purchases | Behind the "Ask a grown-up" check (see § 3) | Direct |
@@ -60,6 +64,7 @@ export const AUDIENCE: 'kids' | 'general' = 'general';
 - Firebase Analytics never uses the advertising ID (§ 2).
 - Rewarded ads are always optional, and the reward is shown before the player chooses.
 - No ad ever appears during a puzzle. Ads only show between games, or when the player taps a rewarded button.
+- **When the interstitial shows (Tap Sum):** on **game over**, about 1.2 s after the End screen appears (so the score card lands first), through `Ads.maybeInterstitial()`. Leaving the End screen shows no ad. **Rewarded** ads are for the "Keep going?" (out of hearts) and "Keep your chain?" offers only, and only when `Ads.rewardedAvailable()`; premium players get both free.
 - Buying the Remove Ads + Coffee pack (§ 3b) turns off interstitials and banners. Rewarded ads stay available because the player chooses them.
 - **iOS: all audio must survive an ad.** After a native ad closes, WebKit's Web Audio in the WKWebView stays frozen for the rest of the run: `ctx.state` says `running` but `ctx.currentTime` never advances, so music **and** sound effects are silent until a cold start. Nothing revives it (we tried `ctx.resume()`, a fresh context via `Howler.unload()`, re-activating or cycling the `AVAudioSession`, `isAudioSessionApplicationManaged` on AdMob, turning off Howler `autoSuspend`). Native players are unaffected, so **on the iOS app all SFX and music play natively**: the local Capacitor plugin `AudioSession` in `ios/App/App/SceneDelegate.swift` (`load`, `play`, `playMusic`, `pauseMusic`, `resumeMusic`, `reactivate`; `AVAudioPlayer`s over the bundled `public/assets/audio/*.mp3`, `.ambient` session) is used by `AudioManager.ts` when `Capacitor.getPlatform() === 'ios'`. Howler stays for Android and web. Wrap every rewarded and interstitial show with `AudioManager.pauseForAd()` before and `AudioManager.recoverAfterAd()` in `finally` (iOS: re-activates the session and restarts the music; Android: `ctx.resume()` retries; web: `Howler.mute` handles it). The plugin is registered from `MainViewController` (a `CAPBridgeViewController` subclass used by `SceneDelegate`); a storyboard-based game (Tap Sum) must set that class on the storyboard instead. Any new game with ads must copy the plugin. **How it was found:** an on-screen log showed `clockAdv` 0.00 after the ad while a native `AVAudioPlayer` beep was audible; add the same clock check (`ctx.currentTime` over 400 ms) if audio ever dies again, since `ctx.state` lies. Test on a real iPhone (TestFlight): watch a rewarded ad and an interstitial, three in a row, and check that music and SFX return each time.
 
@@ -530,6 +535,38 @@ On iOS, Web Audio follows the silent switch. With the switch on silent, music is
 
 **Test on a real iPhone and a real Android phone, not only in a desktop browser:** music is clearly quieter than sound effects, fades in on start, cross-fades between tracks, and Music off in Settings silences it.
 
+## 10. Cross-promo ("More from Rehovot")
+
+Every game can promote the other Rehovot games from one shared feed, managed in the promo dashboard (no app release needed to change what is promoted).
+
+- **Plugin:** `@rehovottech/capacitor-promo` (`plugins/rehovot-promo`, see its `README.md` and `USAGE.md`). Install: `npm i @rehovottech/capacitor-promo@file:../../plugins/rehovot-promo && npx cap sync`.
+- **`src/services/Promo.ts`:** `PromoManager` (copy from Tap Sum).
+  - `init()`: native only, configures the plugin once with `feedUrl` and `trackUrl` (`https://promo.rehovottech.com/...`) and a `canShow` guard: no ad on screen, no purchase popup, no pending update alert.
+  - `show(placement)`: safe to call often; the plugin decides whether anything is due (not on the first launch, 1 per session, 2 per day).
+- **Where:** `Menu.ts` ▸ `promoPrompt()`, about 6 s after Menu appears (after the support and update popups had their chance) and only if no Menu popup is open. **Never** during a game or an ad.
+- **Per game:**
+  1. Add the game in the promo dashboard **Apps** tab (Android package, iOS bundle id). The plugin finds the app by that id, so the code has no app id.
+  2. iOS: paste `ios-plist-snippet.xml` into `Info.plist` (part 1 is identical in every game, part 2 is this game's numbered slot). Skipping it only turns off the "already installed" check on iOS.
+  3. Make sure a post is **Live** for it.
+- **Kids' games:** a promo tap leaves the app for a store page. Check the plugin's behaviour against Families / Kids policy, and add the **"Ask a grown-up"** check if the click-out is not already gated.
+- **Test:** `configure({ debug: true, rules: { minLaunches: 0, maxPerDay: 99, minHoursBetween: 0 } })`, call `show()`, read the log reason (`unknown-app`, `no-campaign`, `host-blocked`...). Remove `debug` and `rules` before release.
+
+---
+
+## 11. Store review
+
+Two ways to get a review, both through `@rehovot/capacitor-review` (`plugins/rehovot-review`, see its `README.md`). Install: `npm i @rehovot/capacitor-review@file:../../plugins/rehovot-review && npx cap sync`. Note the package scope is `@rehovot`, not `@rehovottech`.
+
+- **`src/services/Review.ts`:** `ReviewManager` (copy from Tap Sum). Native only.
+  - `init()`: at startup, `configure({ appStoreId })` (the iOS numeric id, reuse the one in the Share config) and `appLaunched()` once per cold start.
+  - `onNewBest()`: records a `significantEvent()`, then `maybeRequestReview()`. The plugin's own rules (launches, days since install, cooldown, yearly cap, once per version) decide whether the OS sheet really shows. Safe to call often.
+  - `rateNow()`: the Menu button. Grown-up check first (Kids), then `openStoreListing()`.
+- **Automatic prompt:** from `End.ts`, 3.5 s after a **new best** score (a positive moment, not on launch, not mid-game).
+- **Optional Rate button:** a round star button left of the settings gear in `Menu.ts` (`createRateButton()`), native only. Always available, independent of the automatic rules. Use `openStoreListing()` for buttons, never `maybeRequestReview()`.
+- **Rules from the stores:** never ask "Do you like the app?" before the prompt, never offer a reward for rating, and don't promise a "thanks for rating" message (neither store says whether the sheet showed). Apple allows the sheet at most 3 times per 365 days.
+- **Kids' games:** the Rate button leaves the app, so it goes behind **"Ask a grown-up"**.
+- **Test:** iOS debug builds always show the sheet (Submit disabled); TestFlight never shows it. Android only shows it for builds installed from Google Play; for local runs set `plugins: { RehovotReview: { useFakeReviewManager: true } }` in `capacitor.config.ts`. `configure({ debug: true })` bypasses the timing rules and `reset()` clears the counters.
+
 ---
 
 ## Release checklist (per game)
@@ -544,4 +581,6 @@ On iOS, Web Audio follows the silent switch. With the switch on silent, music is
 - [ ] **Notifications (§ 6):** the 3-day reminder fires, with the right text and icon.
 - [ ] **Leaderboards (§ 7):** a score from each platform shows on the General board. The native IDs are in `GameServices.ts`, the Play Games project ID is set, the Game Center boards exist, and `/Volumes/T7/Work/Office/Firebase/rehovt-web-games/firestore.rules` has limits for every board (deployed to `rehovt-web-games`).
 - [ ] **Privacy (§ 8):** Settings opens the Privacy policy and the Terms of service, the store listings use the same two URLs, and the policy's § 3 table lists every SDK the game ships.
+- [ ] **Cross-promo (§ 10):** the game is in the promo dashboard Apps tab with a Live post, the iOS plist slot is pasted, and the promo shows on Menu but never during a game or an ad.
+- [ ] **Review (§ 11):** the automatic prompt fires after a new best (rules permitting), the Menu Rate button opens the store listing (behind the grown-up check in Kids games), and the iOS App Store id is set.
 - [ ] **Audio (§ 9):** on iOS and Android the music is quiet (respects `MUSIC_VOL`), fades in, and Music off silences it. Mobile music uses Web Audio (`html5: false`), never html5.

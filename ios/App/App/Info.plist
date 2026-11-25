@@ -7,6 +7,25 @@
 		<string>instagram-stories</string>
 		<string>instagram</string>
 		<string>fb</string>
+		<string>rehovotpromo1</string>
+		<string>rehovotpromo2</string>
+		<string>rehovotpromo3</string>
+		<string>rehovotpromo4</string>
+		<string>rehovotpromo5</string>
+		<string>rehovotpromo6</string>
+		<string>rehovotpromo7</string>
+		<string>rehovotpromo8</string>
+		<string>rehovotpromo9</string>
+		<string>rehovotpromo10</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>rehovotpromo2</string>
+			</array>
+		</dict>
 	</array>
 	<key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
