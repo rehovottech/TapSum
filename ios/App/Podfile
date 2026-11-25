@@ -23,6 +23,8 @@ def capacitor_pods
   pod 'RehovottechCapacitorAds', :path => '../../../../plugins/rehovot-ads/rehovot-ads-packages'
   pod 'RehovottechCapacitorAppUpdate', :path => '../../../../plugins/rehovot-app-update'
   pod 'RehovottechCapacitorShare', :path => '../../../../plugins/rehovot-share'
+  pod 'RehovottechCapacitorPromo', :path => '../../../../plugins/rehovot-promo'
+  pod 'RehovotCapacitorReview', :path => '../../../../plugins/rehovot-review'
   pod 'RehovottechCapacitorPurchases', :path => '../../../../plugins/rehovot-purchase'
   pod 'RehovottechGameService', :path => '../../../../plugins/rehovot-game-service'
 end

@@ -7,13 +7,14 @@ import { Capacitor } from "@capacitor/core";
 
 export const ConfigPhaserGame = (): Phaser.Game => {
 
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const vw  = window.innerWidth  || screen.width;
     const vh  = window.innerHeight || screen.height;
 
-    let gameWidth  = vw * dpr;
-    let gameHeight = vh * dpr;
-    let mode = Phaser.Scale.FIT;
+    // Whole pixels + ENVELOP: a fractional canvas under FIT left a 1px gap (white line) on the right/bottom
+    let gameWidth  = Math.round(vw * dpr);
+    let gameHeight = Math.round(vh * dpr);
+    let mode = Phaser.Scale.ENVELOP;
     // Web centring is done by ResizePhaserGame (fitCanvasToWindow); Phaser's
     // autoCenter would add a second offset on top and push the game sideways.
     let center = Phaser.Scale.CENTER_BOTH;
@@ -44,7 +45,8 @@ export const ConfigPhaserGame = (): Phaser.Game => {
         disableContextMenu: true,
         title: "Tap Sum",
         version: '1.0.0',
-        powerPreference: "high-performance",
+        powerPreference: "default",
+        fps: { target: 60, limit: 60 },
         autoRound: true,
         autoFocus: true,
         dom: {

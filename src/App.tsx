@@ -36,6 +36,8 @@ import { PurchasesManager } from './services/Purchases';
 import { AudioManager } from './game/managers/AudioManager';
 import { NotificationManager } from './services/Notification';
 import { Ads } from './services/Ads';
+import { PromoManager } from './services/Promo';
+import { ReviewManager } from './services/Review';
 import { ScreenOrientation } from '@capacitor/screen-orientation';
 import { Capacitor } from '@capacitor/core';
 import PhaserGame from './components/Phaser';
@@ -61,6 +63,10 @@ class App extends React.Component{
 
         // Init ads (Unity LevelPlay, child-directed); no-op on web or until IDs are configured
         Ads.init().catch(() => {});
+
+        // Cross-promo feed and review timing (native only)
+        PromoManager.init().catch(() => {});
+        ReviewManager.init().catch(() => {});
 
         // Init notifications and schedule 3-day play reminder
         NotificationManager.initialize().catch(() => {});

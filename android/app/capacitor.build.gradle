@@ -20,6 +20,8 @@ dependencies {
     implementation project(':rehovottech-capacitor-ads')
     implementation project(':rehovottech-capacitor-app-update')
     implementation project(':rehovottech-capacitor-share')
+    implementation project(':rehovottech-capacitor-promo')
+    implementation project(':rehovot-capacitor-review')
     implementation project(':rehovottech-capacitor-purchases')
     implementation project(':rehovottech-game-service')
 

@@ -22,3 +22,20 @@ canvas{
 }
 
 /* The rotate overlay (#rotate-device) is styled inline in index.html so it is hidden from the first paint. */
+
+/* Native: the canvas always covers the whole WebView. Phaser's computed CSS size can land a
+   fraction of a pixel short, which showed as a thin light line on the right/bottom edges
+   (most visible during the black scene fades). The page behind it is black on native. */
+html.native,
+html.native body{
+    background: #000;
+}
+
+html.native canvas{
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+}

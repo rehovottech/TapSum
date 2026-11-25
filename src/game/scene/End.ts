@@ -12,6 +12,8 @@ import { Mascot } from '../ui/Mascot';
 import { Feel } from '../utils/Feel';
 import { NotificationManager } from '../../services/Notification';
 import { Ads } from '../../services/Ads';
+import { Firebase } from '../../services/Firebase';
+import { ReviewManager } from '../../services/Review';
 import { ShareManager } from '../../services/Share';
 import FPS from '../model/FPS';
 
@@ -24,7 +26,12 @@ interface EndData {
     needed?:    number;
     tapped?:    number;
     recent?:    number[];
+    bestStreak?: number;
+    profile?:   string;
 }
+
+// Explorer is offered at most once per app session
+let explorerOffered = false;
 
 export default class End extends BaseScene {
     private finalScore = 0;
@@ -38,6 +45,7 @@ export default class End extends BaseScene {
     private recent: number[] = [];
     private rankText?: Phaser.GameObjects.BitmapText;
     private leaving = false;
+    private offerExplorer = false;
 
     constructor() {
         super({ key: SCENES.End });
@@ -55,12 +63,16 @@ export default class End extends BaseScene {
         this.recent     = data?.recent    ?? [];
         this.isNewBest  = this.finalScore > 0 && this.finalScore >= this.bestScore;
         this.leaving    = false;
+        this.offerExplorer = data?.profile === 'little' && (data?.bestStreak ?? 0) >= 5 && !explorerOffered;
+        if (this.offerExplorer) explorerOffered = true;
     }
 
     create(): void {
         GlobVar.consolelog(`Scene: ${SCENES.End}`);
         AudioManager.init();
         Ads.noteGameEnded();
+        // Interstitial on game over: let the score card land first, then show it (input is blocked while it plays)
+        this.time.delayedCall(1200, () => { if (this.sys.isActive()) Ads.maybeInterstitial(); });
         SaveManager.recordPlayDay();
         NotificationManager.scheduleStreakReminder(SaveManager.getDayStreak()).catch(() => {});
         const unlocked = SaveManager.addStars(this.cleared);
@@ -122,6 +134,10 @@ export default class End extends BaseScene {
         content.add([k, t]);
 
         if (this.isNewBest) {
+            // Positive moment: ask for a store review a little after the celebration (plugin rules apply)
+            this.time.delayedCall(3500, () => {
+                if (this.sys.isActive() && !this.leaving) ReviewManager.onNewBest();
+            });
             this.time.delayedCall(700, () => {
                 this.cameras.main.flash(300, 255, 215, 120, false);
                 this.tweens.add({ targets: k, scaleX: 1.35, scaleY: 1.35, duration: 160, yoyo: true, ease: 'Power2' });
@@ -293,6 +309,18 @@ export default class End extends BaseScene {
         // SHARE and MENU share one row, so the mascot keeps its spot above PLAY AGAIN
         const bigY = smY - smH / 2 - gap - bigH / 2;
 
+        if (this.offerExplorer) {
+            const offerH = Math.floor(this.H * 0.06);
+            const offerY = bigY - bigH / 2 - gap - offerH / 2;
+            this.createButton(this.CX, offerY, innerW, offerH, 'READY FOR HARDER? TRY EXPLORER', this.H * 0.02,
+                THEME.GOLD, THEME.CARD_SHADOW, () => {
+                    SaveManager.setProfile('explorer');
+                    Firebase.logEvent('explorer_offer_accepted', {}).catch(() => {});
+                    this.leaveTo(SCENES.Game);
+                }, THEME.INK);
+            Firebase.logEvent('explorer_offer_shown', {}).catch(() => {});
+        }
+
         this.createButton(this.CX, bigY, innerW, bigH, 'PLAY AGAIN', this.H * 0.036,
             THEME.GO, THEME.GO_DARK, () => this.leaveTo(SCENES.Game));
 
@@ -323,12 +351,11 @@ export default class End extends BaseScene {
         }
     }
 
-    /** A paced interstitial may play first; extra taps are ignored meanwhile. */
+    /** Extra taps are ignored while the scene fades out. */
     private async leaveTo(key: string): Promise<void> {
         if (this.leaving) return;
         this.leaving = true;
         AudioManager.play('snd_click');
-        await Ads.maybeInterstitial();
         this.fadeToScene(key);
     }
 

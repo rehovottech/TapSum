@@ -3,7 +3,7 @@ import { GlobVar } from "../../utils/Global";
 
 export const ResizePhaserGame = () => {
     if(Capacitor.isNativePlatform()){
-        const dpr = window.devicePixelRatio || 1;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2); // keep in sync with Phaser.ts
         const w   = window.innerWidth  || screen.width;
         const h   = window.innerHeight || screen.height;
 

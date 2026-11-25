@@ -35,6 +35,12 @@ project(':rehovottech-capacitor-app-update').projectDir = new File('../node_modu
 include ':rehovottech-capacitor-share'
 project(':rehovottech-capacitor-share').projectDir = new File('../node_modules/@rehovottech/capacitor-share/android')
 
+include ':rehovottech-capacitor-promo'
+project(':rehovottech-capacitor-promo').projectDir = new File('../../../plugins/rehovot-promo/android')
+
+include ':rehovot-capacitor-review'
+project(':rehovot-capacitor-review').projectDir = new File('../../../plugins/rehovot-review/android')
+
 include ':rehovottech-capacitor-purchases'
 project(':rehovottech-capacitor-purchases').projectDir = new File('../node_modules/@rehovottech/capacitor-purchases/android')
 

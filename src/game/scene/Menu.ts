@@ -7,6 +7,9 @@ import { SaveManager } from '../managers/SaveManager';
 import { AudioManager } from '../managers/AudioManager';
 import { PurchasesManager } from '../../services/Purchases';
 import { UpdateManager } from '../../services/Update';
+import { ReviewManager } from '../../services/Review';
+import { Capacitor } from '@capacitor/core';
+import { PromoManager } from '../../services/Promo';
 import { Firebase } from '../../services/Firebase';
 import { Mascot } from '../ui/Mascot';
 import { SettingsPanel } from '../ui/SettingsPanel';
@@ -56,6 +59,7 @@ export default class Menu extends BaseScene {
         this.checkPurchaseButton();
         this.supportPrompt();
         this.updatePrompt();
+        this.promoPrompt();
 
         this.fpsView = new FPS(this);
 
@@ -261,7 +265,6 @@ export default class Menu extends BaseScene {
         const bigH  = Math.floor(this.H * 0.095);
         const smY   = this.H - this.H * 0.052 - smH / 2;
         const bigY  = smY - smH / 2 - this.H * 0.035 - bigH / 2;
-        const halfW = (fullW - gap) / 2;
 
         this.createButton(
             this.CX, bigY, fullW, bigH, 'PLAY', this.H * 0.045,
@@ -272,25 +275,64 @@ export default class Menu extends BaseScene {
             },
         );
 
-        this.createButton(
-            pad + halfW / 2, smY, halfW, smH, 'LEADERBOARD', this.H * 0.016,
-            THEME.CARD, THEME.CARD_SHADOW,
-            () => {
-                AudioManager.play('snd_click');
-                this.openLeaderboard();
-            },
-            THEME.INK,
-        );
+        // Bottom row: icon-only buttons (leaderboard, rate on device, how to play)
+        const items: { icon: 'podium' | 'star' | 'help'; action: () => void }[] = [
+            { icon: 'podium', action: () => this.openLeaderboard() },
+        ];
+        if (Capacitor.isNativePlatform()) items.push({ icon: 'star', action: () => ReviewManager.rateNow() });
+        items.push({ icon: 'help', action: () => this.toggleHelpPopup() });
 
-        this.createButton(
-            this.W - pad - halfW / 2, smY, halfW, smH, 'HOW TO PLAY', this.H * 0.016,
-            THEME.CARD, THEME.CARD_SHADOW,
-            () => {
-                AudioManager.play('snd_click');
-                this.toggleHelpPopup();
-            },
-            THEME.INK,
-        );
+        const n   = items.length;
+        const btnW = (fullW - gap * (n - 1)) / n;
+        items.forEach((it, i) => {
+            const btn = this.createButton(
+                pad + btnW / 2 + i * (btnW + gap), smY, btnW, smH, '', this.H * 0.016,
+                THEME.CARD, THEME.CARD_SHADOW,
+                () => {
+                    AudioManager.play('snd_click');
+                    it.action();
+                },
+                THEME.INK,
+            );
+            btn.add(this.makeIcon(it.icon, smH, -Math.round(smH * 0.05)));
+        });
+    }
+
+    /** Small vector icon for the bottom buttons, centred at (0, y) inside the button. */
+    private makeIcon(kind: 'podium' | 'star' | 'help', size: number, y: number): Phaser.GameObjects.GameObject {
+        if (kind === 'help') {
+            const c = this.add.container(0, y);
+            const r = size * 0.3;
+            const g = this.add.graphics();
+            g.fillStyle(THEME.INK, 1);
+            g.fillCircle(0, 0, r);
+            const q = this.add.bitmapText(0, 0, 'coiny-bmp', '?', Math.floor(r * 1.5), 0)
+                .setOrigin(0.5).setTint(THEME.CARD);
+            c.add([g, q]);
+            return c;
+        }
+        const g = this.add.graphics();
+        g.setPosition(0, y);
+        if (kind === 'star') {
+            const R = size * 0.34, r = R * 0.45;
+            const pts: Phaser.Math.Vector2[] = [];
+            for (let i = 0; i < 10; i++) {
+                const a = -Math.PI / 2 + (Math.PI / 5) * i;
+                const rad = i % 2 === 0 ? R : r;
+                pts.push(new Phaser.Math.Vector2(Math.cos(a) * rad, Math.sin(a) * rad + size * 0.03));
+            }
+            g.fillStyle(THEME.GOLD, 1);
+            g.fillPoints(pts, true);
+        } else {
+            // Podium: 2nd, 1st, 3rd
+            const bw = size * 0.2, base = size * 0.26;
+            const bars = [[-bw * 1.1, size * 0.28], [0, size * 0.46], [bw * 1.1, size * 0.2]];
+            g.fillStyle(THEME.INK, 1);
+            bars.forEach(([x, h]) => g.fillRoundedRect(x - bw / 2, base - h, bw, h, 3));
+            g.fillStyle(THEME.GOLD, 1);
+            g.fillCircle(0, base - size * 0.46 - size * 0.1, size * 0.07);
+        }
+        return g;
     }
 
     // ── Automatic popups (docs/GAME_ESSENTIALS.md § 4 and § 5) ──────────────
@@ -323,6 +365,14 @@ export default class Menu extends BaseScene {
                 );
             };
             show();
+        });
+    }
+
+    /** Cross-promo: ~6 s after Menu appears (after the support and update popups had their chance). */
+    private promoPrompt(): void {
+        this.time.delayedCall(6000, () => {
+            if (!this.sys.isActive() || this.isPopupOpen()) return;
+            PromoManager.show('home');
         });
     }
 

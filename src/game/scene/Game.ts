@@ -65,6 +65,7 @@ export default class Game extends BaseScene {
     private lives         = GAME_CONFIG.LIVES;
     private roundsCleared = 0;
     private streak        = 0;
+    private bestStreak    = 0;
     private recoveryRounds = 0;       // easy rounds left after losing a heart
     private pendingBonusMs = 0;       // time earned by a good sequence round, added to the next round's timer
     private roundParts    = 1;       // numbers flashed this round (1 = normal round)
@@ -131,6 +132,7 @@ export default class Game extends BaseScene {
         this.lives         = GAME_CONFIG.LIVES;
         this.roundsCleared = 0;
         this.streak        = 0;
+        this.bestStreak    = 0;
         this.hotRounds     = 0;
         this.pendingBonusMs = 0;
         this.recoveryRounds = 0;
@@ -335,14 +337,28 @@ export default class Game extends BaseScene {
     // ── Ghost tape: the last few numbers, fading out early in the round ─────
 
     private createTape(): void {
-        this.tape = this.add.container(this.CX, this.H * 0.462).setAlpha(0);
+        this.tape = this.add.container(this.CX, this.H * 0.482).setAlpha(0);
     }
 
-    private showTape(persist = false): void {
+    /** Memory hint by profile: Little = last 3-5 numbers all round, Explorer = previous sum blinks twice, Brain Trainer = none. */
+    private hintLevel(): 'easy' | 'hard' | 'none' {
+        if (this.profile.id === 'little') return 'easy';
+        if (this.profile.id === 'explorer') return 'hard';
+        return 'none';
+    }
+
+    /** Little Learner game hint: only the last sum, so they add the new number to it themselves. */
+    private sumHintText(): string {
+        return `${this.targetTotal - this.currentDelta} in memory`;
+    }
+
+    private showTape(): void {
         this.tweens.killTweensOf(this.tape);
         this.tape.removeAll(true);
+        this.tape.setScale(1);
 
-        const items = this.history.slice(-TAPE_SIZE);
+        const level = this.hintLevel();
+        const items = level === 'hard' && this.history.length > 0 ? [this.targetTotal - this.currentDelta] : [];   // previous sum
         if (items.length === 0) {
             this.tape.setAlpha(0);
             return;
@@ -353,13 +369,13 @@ export default class Game extends BaseScene {
         const padX  = Math.floor(this.W * 0.03);
         const gap   = Math.floor(this.W * 0.022);
 
-        const caption = this.add.bitmapText(0, 0, 'coiny-bmp', 'BEFORE', Math.floor(this.H * 0.014), 0)
+        const caption = this.add.bitmapText(0, 0, 'coiny-bmp', 'SUM', Math.floor(this.H * 0.014), 0)
             .setOrigin(0, 0.5).setTint(THEME.MUTED);
 
         const chips: { g: Phaser.GameObjects.Graphics; t: Phaser.GameObjects.BitmapText; w: number }[] = [];
         items.forEach((v, i) => {
-            const t = this.add.bitmapText(0, 0, 'coiny-bmp', this.formatDelta(v), fs, 0)
-                .setOrigin(0.5).setTint(v < 0 ? THEME.SUB : THEME.ADD);
+            const t = this.add.bitmapText(0, 0, 'coiny-bmp', `${v}`, fs, 0)
+                .setOrigin(0.5).setTint(THEME.INK);
             const w = t.width + padX * 2;
             const g = this.add.graphics();
             this.drawCard(g, -w / 2, -chipH / 2, w, chipH, chipH * 0.3);
@@ -382,8 +398,29 @@ export default class Game extends BaseScene {
             x += c.w + gap;
         }
 
+        const maxW = this.W * 0.94;
+        if (total > maxW) this.tape.setScale(maxW / total);
+
         this.tape.setAlpha(1);
-        if (!persist) this.tweens.add({ targets: this.tape, alpha: 0, delay: 1200, duration: 400, ease: 'Sine.easeIn' });
+        if (level === 'hard') this.blinkTape();
+    }
+
+    /** Explorer hint: the last number blinks for about 1.5 s, then fades; replays once if the player stalls. */
+    private blinkTape(replay = true): void {
+        this.tweens.killTweensOf(this.tape);
+        this.tape.setAlpha(1);
+        this.tweens.add({
+            targets: this.tape, alpha: 0.2, duration: 250, yoyo: true, repeat: 1,
+            onComplete: () => this.tweens.add({ targets: this.tape, alpha: 0, duration: 400, ease: 'Sine.easeIn' }),
+        });
+        if (replay) {
+            const len = this.history.length;
+            this.time.delayedCall(7000, () => {
+                if (this.gameOver || !this.roundActive || this.tapsThisRound > 0 || this.history.length !== len) return;
+                if (this.tape.list.length === 0) return;
+                this.blinkTape(false);
+            });
+        }
     }
 
     // ── Bead tray: what you have built this round, in place-value pieces ──
@@ -492,7 +529,7 @@ export default class Game extends BaseScene {
         const h   = Math.floor(this.H * 0.05);
         const bg  = this.add.graphics();
         this.drawCard(bg, -w / 2, -h / 2, w, h, h / 2);
-        this.hintPill = this.add.container(this.CX, this.H * 0.462, [bg, t]).setDepth(15).setScale(0.6).setAlpha(0);
+        this.hintPill = this.add.container(this.CX, this.H * 0.482, [bg, t]).setDepth(15).setScale(0.6).setAlpha(0);
         this.tweens.add({ targets: this.hintPill, scaleX: 1, scaleY: 1, alpha: 1, duration: 260, ease: 'Back.Out' });
     }
 
@@ -506,7 +543,7 @@ export default class Game extends BaseScene {
         switch (this.round) {
             case 1:  return `Tap +1 ${a} times, then DONE`;
             case 2:  return `${a} + ${b} = ${a + b}. Make ${a + b}, then DONE`;
-            default: return `Add ${c} from memory, then DONE`;
+            default: return `${a + b} + ${c} = ${a + b + c}. Make ${a + b + c}, then DONE`;
         }
     }
 
@@ -1088,18 +1125,13 @@ export default class Game extends BaseScene {
         if (this.inTutorial()) {
             this.showHint(this.tutorialHint());
         } else if (seq) {
-            // The banner shares the tape's spot: banner first, then the tape stays up as a memory aid
+            // Sequence rounds get no memory hint: just the banner on the first one
+            this.tape.setAlpha(0);
             if (kind.burstStart) {
-                this.tape.setAlpha(0);
                 this.showHint('HOT STREAK! Add them up');
-                this.time.delayedCall(1400, () => {
-                    if (this.gameOver) return;
-                    this.hideHint();
-                    this.showTape(true);
-                });
+                this.time.delayedCall(1400, () => { if (!this.gameOver) this.hideHint(); });
             } else {
                 this.hideHint();
-                this.showTape(true);
             }
             this.track('sequence_round', { parts: seq.length, round: this.round, streak: this.streak, burst_start: kind.burstStart });
         } else {
@@ -1109,7 +1141,13 @@ export default class Game extends BaseScene {
                 this.tape.setAlpha(0);
                 this.showHint(this.roundNote);
                 this.roundNote = '';
-                this.time.delayedCall(1400, () => this.hideHint());
+                this.time.delayedCall(1400, () => {
+                    this.hideHint();
+                    if (!this.gameOver && this.roundActive && this.hintLevel() === 'easy' && this.history.length > 0) this.showHint(this.sumHintText());
+                });
+            } else if (this.hintLevel() === 'easy') {
+                this.tape.setAlpha(0);
+                if (this.history.length > 0) this.showHint(this.sumHintText());
             } else {
                 this.showTape();
             }
@@ -1135,7 +1173,7 @@ export default class Game extends BaseScene {
     private onRoundSuccess(): void {
         this.roundActive = false;
         this.roundsCleared++;
-        if (!this.inTutorial()) this.streak++;   // practice rounds do not build the hot streak
+        if (!this.inTutorial()) { this.streak++; this.bestStreak = Math.max(this.bestStreak, this.streak); }   // practice rounds do not build the hot streak
         const points = GAME_CONFIG.SCORE_PER_ROUND * this.roundParts;   // sequence rounds pay per part
         if (this.roundParts > 1) this.awardSequenceBonus();
         this.score += points;
@@ -1603,6 +1641,8 @@ export default class Game extends BaseScene {
                 needed:    this.targetTotal,
                 tapped:    this.currentTotal,
                 recent:    [...this.history, this.currentDelta].slice(-TAPE_SIZE),
+                bestStreak: this.bestStreak,
+                profile:    this.profile.id,
             });
         });
     }

@@ -36,6 +36,9 @@ class AdsManager {
     private premium = false;
     private rewardedCheck?: Promise<boolean>;
 
+    /** True while a full-screen ad is on screen. */
+    get isShowing(): boolean { return this.showing; }
+
     private get cfg() {
         const platform = Capacitor.getPlatform();
         return platform === 'ios' ? ADS_CONFIG.ios : platform === 'android' ? ADS_CONFIG.android : ADS_CONFIG.web;
@@ -148,13 +151,23 @@ class AdsManager {
         writeNum(KEYS.GAMES_SINCE, readNum(KEYS.GAMES_SINCE) + 1);
     }
 
-    /** Call when the player leaves the End screen; shows an interstitial only when pacing allows. Never rejects. */
+    /** Call when the End screen appears (game over); shows an interstitial only when pacing allows. Never rejects. */
     async maybeInterstitial(): Promise<void> {
-        if (!this.ready || this.showing || this.premium) return;
-        if (readNum(KEYS.GAMES_ENDED) <= ADS_CONFIG.interstitialAfterGames) return;
-        if (readNum(KEYS.GAMES_SINCE) < ADS_CONFIG.interstitialEveryGames) return;
-        if (Date.now() - readNum(KEYS.LAST_AT) < ADS_CONFIG.interstitialMinGapSec * 1000) return;
-        if (!this.interstitialReady) { this.refresh(); return; }
+        const skip = (why: string) => { console.warn(`[Ads] interstitial skipped: ${why}`); };
+        if (!this.ready) return skip('not initialised');
+        if (this.showing) return skip('ad already showing');
+        if (this.premium) return skip('premium');
+        if (readNum(KEYS.GAMES_ENDED) <= ADS_CONFIG.interstitialAfterGames) return skip('too early (first games)');
+        if (readNum(KEYS.GAMES_SINCE) < ADS_CONFIG.interstitialEveryGames) return skip('pacing: games since last');
+        if (Date.now() - readNum(KEYS.LAST_AT) < ADS_CONFIG.interstitialMinGapSec * 1000) return skip('pacing: min gap');
+        if (!this.interstitialReady) {
+            // Give a preload in flight a moment to land
+            for (let i = 0; i < 6 && !this.interstitialReady; i++) {
+                await new Promise((resolve) => setTimeout(resolve, 250));
+                try { this.interstitialReady = (await CapacitorAds.isInterstitialReady({ placementId: this.cfg.interstitial })).value; } catch { /* between loads */ }
+            }
+            if (!this.interstitialReady) { this.refresh(); return skip('no ad loaded (no fill yet)'); }
+        }
 
         this.beginShow();
         this.interstitialReady = false;

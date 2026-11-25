@@ -93,10 +93,14 @@ PODS:
   - nanopb/decode (3.30910.0)
   - nanopb/encode (3.30910.0)
   - PromisesObjC (2.4.1)
+  - RehovotCapacitorReview (1.0.0):
+    - Capacitor
   - RehovottechCapacitorAds (0.3.0):
     - Capacitor
     - IronSourceSDK/Ads (~> 9.6)
   - RehovottechCapacitorAppUpdate (1.0.0):
+    - Capacitor
+  - RehovottechCapacitorPromo (1.0.0):
     - Capacitor
   - RehovottechCapacitorPurchases (1.0.0):
     - Capacitor
@@ -122,8 +126,10 @@ DEPENDENCIES:
   - "CapacitorStatusBar (from `../../node_modules/@capacitor/status-bar`)"
   - IronSourceAdMobAdapter (~> 5.9)
   - IronSourceUnityAdsAdapter (~> 5.9)
+  - RehovotCapacitorReview (from `../../../../plugins/rehovot-review`)
   - RehovottechCapacitorAds (from `../../../../plugins/rehovot-ads/rehovot-ads-packages`)
   - RehovottechCapacitorAppUpdate (from `../../../../plugins/rehovot-app-update`)
+  - RehovottechCapacitorPromo (from `../../../../plugins/rehovot-promo`)
   - RehovottechCapacitorPurchases (from `../../../../plugins/rehovot-purchase`)
   - RehovottechCapacitorShare (from `../../../../plugins/rehovot-share`)
   - RehovottechGameService (from `../../../../plugins/rehovot-game-service`)
@@ -167,10 +173,14 @@ EXTERNAL SOURCES:
     :path: "../../node_modules/@capacitor/screen-orientation"
   CapacitorStatusBar:
     :path: "../../node_modules/@capacitor/status-bar"
+  RehovotCapacitorReview:
+    :path: "../../../../plugins/rehovot-review"
   RehovottechCapacitorAds:
     :path: "../../../../plugins/rehovot-ads/rehovot-ads-packages"
   RehovottechCapacitorAppUpdate:
     :path: "../../../../plugins/rehovot-app-update"
+  RehovottechCapacitorPromo:
+    :path: "../../../../plugins/rehovot-promo"
   RehovottechCapacitorPurchases:
     :path: "../../../../plugins/rehovot-purchase"
   RehovottechCapacitorShare:
@@ -202,14 +212,16 @@ SPEC CHECKSUMS:
   IronSourceUnityAdsAdapter: 2eb3cd33a4a5af4c43b47e6af9b0ad054ee5f088
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
+  RehovotCapacitorReview: 1153235b6ef9f3fb1bf8f8cc5f385f61506183f0
   RehovottechCapacitorAds: 982b1044bb333e44648fd6c85bb009510f7e0ed0
   RehovottechCapacitorAppUpdate: ebdaa4faa1c2b73f1c169cac85319220d3c8570d
+  RehovottechCapacitorPromo: dfe448a6f5d45f2bb88735e27bae4071990a2ec7
   RehovottechCapacitorPurchases: 8808786b0acb485a59617cf71b9663c0e488333e
   RehovottechCapacitorShare: 0101baa3f6b96af814029ac388321b840ad59f6f
   RehovottechGameService: 2778fcaecc5aa4f3253795e2a8bbe3f9b4c573ef
   UnityAds: caaccd3367f77a9a64b061404c5cc8eb2df20103
   UnityCoherenceLib: 9f7a49d0b53897b6627ad2ecf3b8369d015c66f4
 
-PODFILE CHECKSUM: c3d4895ff58a54e6f363ec416903822a847f2f3e
+PODFILE CHECKSUM: ddd708d7313267e09d0d83a8be2509387fcf4797
 
-COCOAPODS: 1.16.2
+COCOAPODS: 1.17.0
