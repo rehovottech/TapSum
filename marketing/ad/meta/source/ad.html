@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Coiny;src:url(Coiny-Regular.ttf)}
+@font-face{font-family:ARB;src:url(ArialRoundedBold.ttf)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:var(--W);height:var(--H);overflow:hidden;font-family:Coiny,sans-serif;position:relative;
+  background:radial-gradient(120% 90% at 22% 4%,#9a8fe8 0%,#6b5fd6 42%,#3f2fb0 100%);color:#fff}
+.abs{position:absolute}
+.brand{display:inline-flex;align-items:center;gap:18px;background:#fff;border-radius:999px;padding:10px 30px 10px 10px;box-shadow:0 8px 0 rgba(30,20,100,.28)}
+.brand img{width:72px;height:72px;border-radius:22%}
+.brand .n{font-size:50px;line-height:1;padding-bottom:6px}
+h1{font-family:ARB,Coiny,sans-serif;font-weight:400;line-height:1.08;text-shadow:0 7px 0 #2a1f8f;letter-spacing:.2px}
+h1 em{font-style:normal;color:#ffc93c;white-space:nowrap}
+.sub{font-family:"Liberation Sans",Arial,Helvetica,sans-serif;font-weight:700;color:#ebe8ff;line-height:1.25}
+.pill{display:inline-block;font-size:34px;line-height:1;padding:12px 26px 18px;border-radius:999px;white-space:nowrap;box-shadow:0 6px 0 rgba(30,20,100,.25)}
+.cta{display:inline-block;background:#fff;color:#2a1f8f;font-size:40px;line-height:1;padding:18px 40px 27px;border-radius:999px;box-shadow:0 9px 0 rgba(30,20,100,.3);white-space:nowrap}
+.dev{position:absolute;background:#14304a;box-shadow:0 36px 70px rgba(15,8,70,.5)}
+.scr{overflow:hidden;width:100%;height:100%;position:relative;background:#efefef}
+.scr img{position:absolute;left:0;width:100%;display:block}
+.tile{position:absolute;z-index:6;display:flex;align-items:center;justify-content:center;border-radius:22%;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+.chip{position:absolute;z-index:6;background:#fff;color:#2a1f8f;border-radius:30px;box-shadow:0 8px 0 rgba(30,20,100,.28);white-space:nowrap}
+.lvl{display:flex;align-items:center;gap:16px;margin-top:14px}
+.lvl b{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:400;font-size:28px;box-shadow:0 5px 0 rgba(30,20,100,.25);flex:none;padding-bottom:3px}
+.lvl span{font-size:34px;line-height:1.1;text-shadow:0 4px 0 #2a1f8f}
+.lvl i{font-style:normal;font-family:"Liberation Sans",Arial,sans-serif;font-weight:700;font-size:26px;color:#ebe8ff;margin-left:4px}
+</style></head><body>
+<div id="deco"></div><div id="txt" class="abs" style="z-index:4"></div>
+<div class="dev" id="dev"><div class="scr" id="scr"><img id="img"></div></div>
+<div id="mascot" class="abs" style="z-index:7"></div>
+<script src="common.js"></script>
+<script>
+const P=JSON.parse(decodeURIComponent(location.search.slice(3)));
+const W=P.W,H=P.H,R=document.documentElement.style;R.setProperty('--W',W+'px');R.setProperty('--H',H+'px');
+const $=id=>document.getElementById(id);
+// sparkles
+const g=rng(P.seed||5);let sp='';
+for(let i=0;i<22;i++){const z=14+g()*28;sp+=`<svg class="abs" style="left:${g()*W}px;top:${g()*H}px;opacity:${.25+g()*.4}" width="${z}" height="${z}" viewBox="0 0 20 20"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8Z" fill="#fff"/></svg>`}
+$('deco').innerHTML=sp;
+const L=P.L; // layout numbers
+const brand=`<div class="brand"><img src="icon.png"><div class="n">${wordmark()}</div></div>`;
+const free=`<span class="pill" style="background:#ffc93c;color:#2a1f8f;font-size:${L.pillFs||34}px">Free to download</span>`;
+const lv=[['1','#ffb703','#14304a','Little Learner','Ages 5-8'],['10','#1e90e8','#fff','Explorer','Ages 9-12'],['100','#8b5cf6','#fff','Brain Trainer','Teens &amp; adults']];
+const extra=P.levels?`<div style="margin-top:${L.lvTop||26}px">${lv.map(([n,c,f,t,a])=>`<div class="lvl"><b style="background:${c};color:${f}">${n}</b><span>${t}<i>${a}</i></span></div>`).join('')}</div>`:'';
+const cta=P.cta?`<div style="margin-top:${L.ctaTop||34}px"><span class="cta">${P.cta}</span></div>`:'';
+const row=P.freeInline?`<div style="display:flex;align-items:center;gap:22px">${brand}${free}</div>`:brand;
+$('txt').innerHTML=`${row}<h1 style="font-size:${L.h1}px;margin-top:${L.h1Top||34}px">${P.h}</h1><div class="sub" style="font-size:${L.sub}px;margin-top:22px">${P.s}</div>${extra}${cta}`;
+Object.assign($('txt').style,L.txt);
+const aspect=1170/2532, pw=L.pw, bez=pw*.034, ph=(pw-2*bez)/aspect+2*bez, rad=pw*.17;
+Object.assign($('dev').style,{left:L.px+'px',top:L.py+'px',width:pw+'px',height:ph+'px',padding:bez+'px',borderRadius:(rad+bez)+'px'});
+$('scr').style.borderRadius=rad+'px';
+const img=$('img');img.src=P.img;img.style.top=(P.imgTop||0)+'px';
+// the image is 1170x2532; scale it to the screen width, optionally shifted up with imgTop (as % of screen width-based height)
+(P.tiles||[]).forEach(([l,x,y,s,rot,bg,fg])=>{const d=document.createElement('div');d.className='tile';d.textContent=l;Object.assign(d.style,{left:x+'px',top:y+'px',width:s*1.45+'px',height:s+'px',background:bg,color:fg,fontSize:s*.5+'px',transform:`rotate(${rot}deg)`});document.body.appendChild(d)});
+(P.chips||[]).forEach(([t,x,y,fs,rot])=>{const d=document.createElement('div');d.className='chip';d.innerHTML=t;Object.assign(d.style,{left:x+'px',top:y+'px',fontSize:fs+'px',padding:`${fs*.3}px ${fs*.7}px ${fs*.45}px`,transform:`rotate(${rot||0}deg)`});document.body.appendChild(d)});
+if(P.summy){const [x,y,s,m]=P.summy;const d=$('mascot');d.style.left=x+'px';d.style.top=y+'px';d.innerHTML=summy(m||'happy',s)}
+Promise.all([document.fonts.ready,...[...document.images].map(i=>i.decode().catch(()=>{}))]).then(()=>setTimeout(()=>document.body.dataset.ready=1,60));
+</script></body></html>

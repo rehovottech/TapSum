@@ -1,0 +1,130 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Coiny;src:url(Coiny-Regular.ttf)}
+@font-face{font-family:ARB;src:url(ArialRoundedBold.ttf)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:var(--W);height:var(--H);overflow:hidden;font-family:Coiny,sans-serif;position:relative;
+ background:radial-gradient(120% 80% at 25% 8%,#9a8fe8 0%,#6b5fd6 42%,#3f2fb0 100%);color:#fff}
+#wrap{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;overflow:visible}
+.abs{position:absolute}
+.cap{position:absolute;left:0;width:1080px;text-align:center;font-family:ARB,Coiny,sans-serif;font-size:80px;line-height:1.08;padding:0 50px;opacity:0;text-shadow:0 7px 0 #2a1f8f}
+.cap em{font-style:normal;color:#ffc93c}
+.tile{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:22%;font-family:Coiny;box-shadow:0 12px 0 rgba(0,0,0,.2)}
+#dev{position:absolute;background:#14304a;border-radius:84px;padding:14px;box-shadow:0 40px 80px rgba(15,8,70,.5)}
+#scr{position:relative;width:470px;height:1017px;border-radius:70px;overflow:hidden;background:#efefef}
+#scr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0}
+.hl{position:absolute;left:47px;width:376px;border:9px solid #ffc93c;border-radius:24px;opacity:0;box-shadow:0 0 30px 6px rgba(255,201,60,.8)}
+.pill{display:block;font-family:Coiny;font-size:46px;line-height:52px;padding:5px 38px 19px;text-align:center;border-radius:999px;white-space:nowrap}
+</style></head><body>
+<div id="wrap">
+ <div id="deco" class="abs" style="inset:0"></div>
+ <div id="hook" class="abs" style="left:0;width:1080px;top:520px;text-align:center;opacity:0"></div>
+ <div id="caps"></div>
+ <div id="dev"><div id="scr"><div id="pa"></div><div id="pb"></div><img id="im1"><img id="im2"><div class="hl" id="hl"></div></div></div>
+ <canvas id="cv" class="abs" width="1080" height="1920" style="left:0;top:0;z-index:20"></canvas>
+ <div id="end" class="abs" style="inset:0;opacity:0;z-index:10"></div>
+</div>
+</body>
+<script src="common.js"></script><script src="phone.js"></script>
+<script>
+const Q=new URLSearchParams(location.search), V=+Q.get('v')||1, FMT=Q.get('f')||'916';
+const $=id=>document.getElementById(id);
+const VP={'916':[1080,1920,1,0,0],'45':[1080,1350,.95,27,-190*.95],'11':[1080,1080,.78,119,-235*.78]}[FMT];
+document.documentElement.style.setProperty('--W',VP[0]+'px');document.documentElement.style.setProperty('--H',VP[1]+'px');
+$('wrap').style.transform=`translate(${VP[3]}px,${VP[4]}px) scale(${VP[2]})`;
+// sparkles
+{const r=rng(9);let s='';for(let i=0;i<26;i++){const z=14+r()*28;s+=`<svg class="abs" id="sp${i}" style="left:${r()*1080}px;top:${r()*1920}px" width="${z}" height="${z}" viewBox="0 0 20 20"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8Z" fill="#fff" opacity=".6"/></svg>`}$('deco').innerHTML=s}
+const dev=$('dev'),DEV={x:540-249,top:500};dev.style.left=DEV.x+'px';dev.style.top=DEV.top+'px';
+const updA=createPhone($('pa'),{p:'a'}),updB=createPhone($('pb'),{p:'b',big:true});
+[$('pa'),$('pb')].forEach(e=>e.style.transform='scale('+(470/390)+')');
+$('im1').src='profiles.png';$('im2').src='wardrobe.png';
+// ---------- timelines
+const FREE='Free to download';
+const R_LITTLE={upd:updA,round:4,score0:35,nums:[[3,'ADD','#1fa34f']],t0:.1,show:.95,tapT0:1.1,tapDur:2.6,taps:[[1.4,'k1'],[1.7,'k1'],[2.0,'k1']],doneT:2.45,dur:3.2};
+const R_BIG={upd:updB,round:31,score0:420,nums:[[40,'ADD','#1fa34f']],t0:.1,show:.95,tapT0:1.1,tapDur:2.4,taps:[[1.35,'k10'],[1.6,'k10'],[1.85,'k10'],[2.1,'k10']],doneT:2.55,dur:3.2};
+const R_PV={upd:updA,round:9,score0:90,nums:[[23,'ADD','#1fa34f']],t0:.1,show:.95,tapT0:1.1,tapDur:4.2,taps:[[1.4,'k10'],[1.75,'k10'],[2.5,'k1'],[2.8,'k1'],[3.1,'k1']],doneT:3.6,dur:4.4};
+const R_PV6={upd:updA,round:9,score0:90,nums:[[12,'ADD','#1fa34f']],t0:.05,show:.6,tapT0:.7,tapDur:2,taps:[[.95,'k10'],[1.3,'k1'],[1.55,'k1']],doneT:1.95,dur:2.6};
+const CAPS1=[{a:3.0,b:4.2,h:'Little Learner<br><em>Ages 5-8</em>'},{a:4.2,b:5.4,h:'Explorer<br><em>Ages 9-12</em>'},{a:5.4,b:6.6,h:'Brain Trainer<br><em>Teens &amp; adults</em>'},
+ {a:6.7,b:9.1,h:'Small numbers,<br><em>more time</em>'},{a:9.2,b:11.3,h:'Bigger numbers,<br><em>faster rounds</em>'}];
+const CAPS2=[{a:3.0,b:4.3,h:'Add it up<br><em>in your head</em>'},{a:4.3,b:5.45,h:'Tens are <em>blue</em>'},{a:5.45,b:7.3,h:'Ones are <em>yellow</em>'},{a:7.3,b:8.4,h:'Nailed it!'},{a:8.5,b:11,h:'Earn stars,<br><em>unlock outfits</em>'}];
+const CAPS3=[{a:1.3,b:2.4,h:'Tens are <em>blue</em>'},{a:2.4,b:4.2,h:'Ones are <em>yellow</em>'}];
+const T={
+ 1:{dur:15,hookEnd:2.9,phoneIn:2.7,phoneOut:11.4,end:11.5,caps:CAPS1,
+    scr:[{k:'img',img:'im1',a:2.9,b:6.7},{k:'game',r:R_LITTLE,a:6.6,b:9.8,ph:'pa'},{k:'game',r:R_BIG,a:8.9,b:11.7,ph:'pb',noRound:1}]},
+ 2:{dur:15,hookEnd:2.9,phoneIn:2.7,phoneOut:11.2,end:11.3,caps:CAPS2,
+    scr:[{k:'game',r:R_PV,a:2.9,b:8.4,ph:'pa'},{k:'img',img:'im2',a:8.3,b:11.3}]},
+ 3:{dur:6,hookEnd:1.3,phoneIn:1.15,phoneOut:4.3,end:4.35,caps:CAPS3,
+    scr:[{k:'game',r:R_PV6,a:1.25,b:4.4,ph:'pa'}]}
+}[V];
+// Video 1 plays Little and Big rounds back to back: re-time them explicitly
+if(V===1){T.scr[1].a=6.6;T.scr[1].b=8.8;T.scr[2].a=8.8;T.scr[2].b=11.5;R_LITTLE.dur=2.2;R_BIG.dur=2.7}
+const caps=T.caps.map(c=>{const d=document.createElement('div');d.className='cap';d.style.top='268px';d.innerHTML=c.h;$('caps').appendChild(d);return d});
+// ---------- hook
+const hook=$('hook');
+const HK={1:{h:'Which level<br>is <em>yours</em>?',tiles:[['1','#ffb703','#14304a',110,1250,-8],['10','#1e90e8','#fff',420,1330,6],['100','#8b5cf6','#fff',730,1250,-6]]},
+          2:{h:'Ones are <em style="color:#ffc531">yellow</em>.<br>Tens are <em style="color:#6bb8ff">blue</em>.',tiles:[['+1','#ffc531','#14304a',130,1240,-8],['+10','#1e90e8','#fff',700,1240,8]]},
+          3:{h:'Ones: <em style="color:#ffc531">yellow</em><br>Tens: <em style="color:#6bb8ff">blue</em>',tiles:[['+1','#ffc531','#14304a',130,1180,-8],['+10','#1e90e8','#fff',700,1180,8]]}}[V];
+hook.innerHTML=`<div style="font-family:ARB,Coiny;font-size:${V===1?118:104}px;line-height:1.08;text-shadow:0 8px 0 #2a1f8f;padding:0 40px">${HK.h.replace(/<em>/g,'<em style="font-style:normal;color:#ffc93c">')}</div>`;
+hook.querySelectorAll('em').forEach(e=>e.style.fontStyle='normal');
+const hookTiles=HK.tiles.map(([t,bg,fg,x,y,rot])=>{const d=document.createElement('div');d.className='tile';d.textContent=t;
+ Object.assign(d.style,{background:bg,color:fg,left:x+'px',top:y+'px',width:'250px',height:'170px',fontSize:(t.length>2?92:100)+'px',opacity:0});d.dataset.rot=rot;$('wrap').insertBefore(d,dev);return d});
+const hookSummy=document.createElement('div');hookSummy.className='abs';hookSummy.style.cssText='left:400px;top:900px';hookSummy.innerHTML=summy(V===1?'think':'smile',280);$('wrap').insertBefore(hookSummy,dev);
+// ---------- end card
+const end=$('end');
+end.innerHTML=`<div id="eic" class="abs" style="left:380px;top:300px"><img src="icon.png" style="width:320px;height:320px;border-radius:72px;box-shadow:0 24px 50px rgba(10,5,60,.45);border:6px solid rgba(255,255,255,.75)"></div>
+<div id="enm" class="abs" style="left:0;width:1080px;top:670px;text-align:center;font-size:170px;line-height:1;-webkit-text-stroke:14px #fff;paint-order:stroke fill;text-shadow:0 8px 0 rgba(42,31,143,.6)">${wordmark()}</div>
+<div id="etg" class="abs" style="left:0;width:1080px;top:870px;text-align:center;font-family:ARB,Coiny;font-size:60px;text-shadow:0 6px 0 #2a1f8f">Remember. Count. <span style="color:#ffc93c">Tap!</span></div>
+<div id="epl" class="abs" style="left:0;width:1080px;top:990px;display:flex;justify-content:center;gap:16px"><span class="pill" style="background:#ffc93c;color:#2a1f8f">${FREE}</span><span class="pill" style="background:#fff;color:#2a1f8f">Ages 5 to adult</span></div>
+<div id="ecta" class="abs" style="left:0;width:1080px;top:1130px;display:flex;justify-content:center"><span class="pill" style="background:#fff;color:#2a1f8f;font-size:62px;line-height:66px;padding:10px 70px 28px;box-shadow:0 10px 0 rgba(30,20,100,.35)">Play now &rarr;</span></div>`;
+const endSummy=document.createElement('div');endSummy.className='abs';endSummy.style.cssText='left:20px;top:420px';endSummy.innerHTML=summy('happy',220);end.appendChild(endSummy);
+// ---------- game state per round
+function roundState(R,lt){
+  const s={round:R.round,hearts:3,score:R.score0,ring:0,showBlocks:false,val:0,press:{},ripple:{},mood:'smile',numOp:0,bob:Math.sin(lt*5)*3};
+  R.nums.forEach(([n,lab,col],i)=>{const a=R.t0+i;if(lt>=a&&lt<a+R.show){s.numOp=1;s.label=lab;s.col=col;s.num=(n>0?'+':'-')+Math.abs(n);s.numScale=lerp(.5,1,E.back(seg(lt,a,a+.25)));s.ring=1-seg(lt,a,a+R.show);s.ringColor=col}});
+  if(lt>=R.tapT0&&lt<R.doneT+.1){s.numOp=1;s.label="WHAT'S THE TOTAL?";s.col='#14304a';s.num='?';s.numScale=lt<R.tapT0+.3?lerp(.5,1,E.back(seg(lt,R.tapT0,R.tapT0+.3))):1;s.ring=1-seg(lt,R.tapT0,R.tapT0+R.tapDur);s.ringColor='#ff8a2b';s.mood='think';s.showBlocks=true;s.numSize=90}
+  let val=0;for(const [tt,k] of R.taps){if(lt>=tt)val+=k==='k10'?10:1;const d=lt-tt;if(d>=0&&d<.3){s.press[k]=Math.max(s.press[k]||0,d<.1?1:1-(d-.1)/.2);s.ripple[k]=d/.3}}
+  s.val=val;
+  const total=R.nums.reduce((a,n)=>a+n[0],0);
+  if(lt>=R.doneT){const d=lt-R.doneT;s.press.done=d<.12?1:Math.max(0,1-(d-.12)/.2);s.ripple.done=clamp(d/.3);
+    if(d>=.1){s.label='CORRECT!';s.col='#1fa34f';s.num=''+total;s.numOp=1;s.numScale=lerp(.6,1,E.back(seg(d,.1,.45)));s.ring=1;s.ringColor='#1fa34f';s.mood='happy';s.numSize=84;s.flash=.22*(1-seg(d,.1,.4));s.score=R.score0+10;s.bob=-Math.abs(Math.sin(d*9))*10*(1-seg(d,0,1.3));s.showBlocks=true}}
+  return s;
+}
+// ---------- sfx + confetti
+const sfx=[];const bursts=[];
+T.scr.filter(x=>x.k==='game').forEach(x=>{x.r.taps.forEach(([tt])=>sfx.push([x.a+tt,'tap.mp3',.9]));sfx.push([x.a+x.r.doneT,'success.mp3',.8]);bursts.push({t0:x.a+x.r.doneT+.1,x:540,y:900,n:80,seed:Math.round(x.a*7),speed:1100,spread:2.6})});
+if(V===2)bursts.push({t0:8.55,x:540,y:1000,n:70,seed:11,speed:1000,spread:2.8});
+sfx.push([T.end+.05,'reward.mp3',.7]);bursts.push({t0:T.end+.1,x:540,y:560,n:110,seed:5,speed:1300,spread:3.2});
+window.META={dur:T.dur,sfx};
+const ctx=$('cv').getContext('2d');
+const HL=[[352,128],[493,127],[632,127]]; // y,h of the three level cards in the screen
+window.render=function(t){
+  for(let i=0;i<26;i++){const e=$('sp'+i);if(e)e.style.opacity=.35+.55*Math.abs(Math.sin(t*2+i))}
+  const hOut=1-seg(t,T.hookEnd-.35,T.hookEnd),hIn=E.out(seg(t,0,.45));
+  hook.style.opacity=hIn*hOut;hook.style.transform=`translateY(${(1-hIn)*60+(1-hOut)*-80}px) scale(${lerp(.92,1,hIn)})`;
+  hookTiles.forEach((d,i)=>{const p=E.back(seg(t,.15+i*.12,.6+i*.12))*hOut;d.style.opacity=p>0?hOut:0;d.style.transform=`scale(${Math.max(0,p)}) rotate(${+d.dataset.rot+Math.sin(t*3+i)*4}deg) translateY(${Math.sin(t*2+i)*10}px)`});
+  hookSummy.style.opacity=hOut;hookSummy.style.display=hOut>0?'block':'none';hookSummy.style.transform=`translateY(${(1-E.out(seg(t,.2,.7)))*300+Math.sin(t*4)*8}px)`;
+  // phone
+  const inP=E.out(seg(t,T.phoneIn,T.phoneIn+.5)),outP=E.inOut(seg(t,T.phoneOut,T.phoneOut+.5));
+  const vis=t>T.phoneIn-.05&&t<T.phoneOut+.6;dev.style.display=vis?'block':'none';dev.style.top=(lerp(2100,DEV.top,inP)+outP*2100)+'px';
+  if(vis){
+    let a=0,b=0,i1=0,i2=0,hl=-1;
+    T.scr.forEach(x=>{const k=seg(t,x.a,x.a+.25)*(1-seg(t,x.b-.25,x.b));
+      if(x.k==='game'){const lt=clamp(t-x.a,0,x.r.dur);if(k>0||t>=x.a&&t<=x.b){x.r.upd(roundState(x.r,lt));}
+        if(x.ph==='pa')a=Math.max(a,k);else b=Math.max(b,k)}
+      else{if(x.img==='im1'){i1=k;if(V===1)hl=t}else i2=k}});
+    // first screen of a timeline is visible immediately (no fade-in) when phone slides in
+    $('pa').style.opacity=a;$('pb').style.opacity=b;$('im1').style.opacity=i1;$('im2').style.opacity=i2;
+    $('pb').style.zIndex=2;
+    const h=$('hl');h.style.opacity=0;
+    if(V===1&&i1>0){const seq=[[3.0,4.2,0],[4.2,5.4,1],[5.4,6.7,2]];seq.forEach(([s0,s1,ix])=>{if(t>=s0&&t<s1){h.style.opacity=(.7+.3*Math.sin(t*9))*i1;h.style.top=HL[ix][0]+'px';h.style.height=HL[ix][1]+'px'}})}
+  }
+  T.caps.forEach((c,i)=>{const p=E.out(seg(t,c.a,c.a+.3))*(1-seg(t,c.b-.2,c.b));caps[i].style.opacity=p;caps[i].style.transform=`translateY(${(1-p)*30}px) scale(${lerp(.9,1,p)})`});
+  const eIn=seg(t,T.end,T.end+.4);end.style.opacity=eIn;const el=t-T.end;
+  $('eic').style.transform=`scale(${lerp(.2,1,E.elastic(seg(el,0,.9)))}) rotate(${(1-E.out(seg(el,0,.8)))*-12}deg)`;
+  $('enm').style.transform=`translateY(${(1-E.out(seg(el,.15,.65)))*80}px)`;$('enm').style.opacity=seg(el,.15,.45);
+  $('etg').style.opacity=seg(el,.4,.7);$('epl').style.opacity=seg(el,.5,.8);$('epl').style.transform=`scale(${lerp(.8,1,E.back(seg(el,.5,.9)))})`;
+  $('ecta').style.opacity=seg(el,.7,.95);$('ecta').style.transform=`translateY(${(1-E.back(seg(el,.7,1.15)))*100}px)`;
+  endSummy.style.transform=`translateY(${Math.sin(el*5)*-10}px) rotate(${Math.sin(el*3)*6}deg) scale(${E.back(seg(el,.4,.9))})`;
+  drawConfetti(ctx,t,bursts,1080,1920);
+};
+Promise.all([document.fonts.ready,...[...document.images].map(i=>i.decode().catch(()=>{}))]).then(()=>{document.body.dataset.ready=1});
+</script></html>
