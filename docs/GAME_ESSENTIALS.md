@@ -58,7 +58,7 @@ export const AUDIENCE: 'kids' | 'general' = 'general';
 | LevelPlay / AdMob dashboards | App marked **child-directed**. AdMob max ad content rating **G**. Only Families-certified networks | Normal setup. Pick an AdMob rating that fits the game |
 | Purchases | Behind the "Ask a grown-up" check (see § 3) | Direct |
 | Play Console answers | Ads: Yes · Advertising ID: **No** · Target audience includes children | Ads: Yes · Advertising ID: **Yes** (advertising) |
-| App Store privacy answers | No tracking · Kids category | Tracking: **Yes**, ad data used by Unity/AdMob |
+| App Store privacy answers | No tracking · not the Kids category (third-party ads) | Tracking: **Yes**, ad data used by Unity/AdMob |
 
 **The same in both profiles:**
 - Firebase Analytics never uses the advertising ID (§ 2).
